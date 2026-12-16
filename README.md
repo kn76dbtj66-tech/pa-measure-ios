@@ -14,3 +14,5 @@ L'IPA va firmato in sideload con il proprio Apple ID
 (Sideloadly / AltStore / SideStore).
 
 Dettagli e limiti: vedi `README-IPA.md`.
+
+Build trigger: 2026-12-16 (retry after macOS runner capacity error).
