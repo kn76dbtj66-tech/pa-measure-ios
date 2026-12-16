@@ -1,0 +1,54 @@
+name: Build IPA (xtool, unsigned)
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    # macOS runner already has Xcode (hence the iOS SDK) installed,
+    # so xtool can extract its Darwin SDK from it without any Apple
+    # account, secret or .xip download.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install xtool
+        run: brew install xtool-org/tap/xtool
+
+      - name: Show toolchain
+        run: |
+          xtool --help | head -20
+          xcrun -sdk iphoneos -show-sdk-path
+          swift --version
+
+      - name: Install Darwin SDK from the runner's Xcode
+        run: xtool sdk install --slim /Applications/Xcode.app
+
+      - name: Build unsigned IPA
+        run: xtool dev build --ipa --configuration release
+
+      - name: Locate IPA
+        run: find . -name '*.ipa' -print
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PA-Measure-unsigned-ipa
+          path: '**/*.ipa'
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish IPA as release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IPA=$(find . -name '*.ipa' | head -1)
+          cp "$IPA" PA-Measure.ipa
+          gh release delete ipa-latest --yes --cleanup-tag || true
+          gh release create ipa-latest PA-Measure.ipa \
+            --title "PA Measure IPA (unsigned)" \
+            --notes "Unsigned IPA built with xtool. Sign/sideload with your own Apple ID."
