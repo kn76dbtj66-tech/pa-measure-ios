@@ -1,0 +1,4 @@
+version: 1
+bundleID: com.antoniopa.pameasure
+product: PAMeasure
+infoPath: Info.plist
